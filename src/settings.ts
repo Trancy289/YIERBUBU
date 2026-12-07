@@ -27,6 +27,7 @@ let macosInputState: MacosInputStatus | undefined;
 let macosInputUpdating = false;
 let macosInputRefreshPending = false;
 let saving = Promise.resolve();
+let loadSequence = 0;
 
 function displayPercentage(input: HTMLInputElement, output: HTMLOutputElement): void {
   const label = `${input.value}%`;
@@ -56,18 +57,23 @@ function showError(message: string, error?: unknown): void {
   status.hidden = false;
 }
 
-async function loadSettings(): Promise<void> {
+async function loadSettings(clearError = true): Promise<void> {
   if (!tauri) {
     showError('请从桌宠打开设置。');
     return;
   }
+  const load = ++loadSequence;
+  const pendingSave = saving;
   try {
+    await pendingSave;
     const { preferences, autostart, macosInput } = await tauri.core.invoke<PetSettings>('get_pet_settings');
+    if (load !== loadSequence || pendingSave !== saving) return;
     displayPreferences(preferences, autostart);
     displayMacosInput(macosInput);
     fields.disabled = false;
+    if (clearError) status.hidden = true;
   } catch (error) {
-    showError('读取设置失败。', error);
+    if (load === loadSequence && pendingSave === saving) showError('读取设置失败。', error);
   }
 }
 
@@ -139,6 +145,7 @@ async function savePreference(change: PreferenceChange): Promise<void> {
     status.hidden = true;
   } catch (error) {
     showError('保存设置失败。', error);
+    if (change.kind === 'character') void loadSettings(false);
   }
 }
 
@@ -168,5 +175,14 @@ form.addEventListener('change', (event) => {
   if (!change) return;
   saving = saving.then(() => savePreference(change));
 });
+
+if (tauri && navigator.platform.toLowerCase().includes('linux')) {
+  try {
+    void tauri.window.getCurrentWindow().listen('settings-reopened', () => void loadSettings())
+      .catch((error: unknown) => console.error('监听设置窗口重新打开失败。', error));
+  } catch (error) {
+    console.error('监听设置窗口重新打开失败。', error);
+  }
+}
 
 void loadSettings();

@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-:root { font: 14px/1.25 system-ui, "Microsoft YaHei", sans-serif; color: #462f2b; }
+:root { font: 14px/1.25 system-ui, "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif; color: #462f2b; }
 body { margin: 0; padding: 5px; user-select: none; overflow: hidden; }
 [role="menu"] {
   padding: 4px;

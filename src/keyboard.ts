@@ -200,7 +200,7 @@ export function createKeycapProjection(key: KeyPlacement, character: keyof typeo
   const padding = 2;
   const width = projection.a * key.width - projection.c * depth + 2 * padding;
   const height = projection.b * key.width + projection.d * depth + 2 * padding;
-  const resolution = 4;
+  const resolution = document.documentElement.classList.contains('x11-pet') ? 2 : 4;
   canvas.width = Math.ceil(width * resolution);
   canvas.height = Math.ceil(height * resolution);
   const ctx = canvas.getContext('2d')!;
@@ -220,13 +220,11 @@ export function createKeycapProjection(key: KeyPlacement, character: keyof typeo
   return { canvas, center, width, light: palette.primary };
 }
 
-export function drawKeyboard(
+function drawKeyboardAtDeck(
   ctx: CanvasRenderingContext2D, pressDepths: ReadonlyMap<KeyPlacement, number>, character: keyof typeof palettes,
-  devicesFacePet: boolean,
+  devicesFacePet: boolean, keys: readonly KeyPlacement[],
 ): void {
   const palette = palettes[character];
-  ctx.save();
-  ctx.transform(projection.a, projection.b, projection.c, projection.d, projection.e, projection.f);
   ctx.lineJoin = 'round';
   ctx.strokeStyle = palette.ink;
 
@@ -235,9 +233,117 @@ export function drawKeyboard(
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (const key of positions) {
+  for (const key of keys) {
     drawKeycap(ctx, key, keyPosition(key, devicesFacePet), palette, pressDepths.get(key) ?? 0, devicesFacePet);
   }
+}
 
+function applyProjection(ctx: CanvasRenderingContext2D): void {
+  ctx.transform(projection.a, projection.b, projection.c, projection.d, projection.e, projection.f);
+}
+
+const releasedKeys: ReadonlyMap<KeyPlacement, number> = new Map();
+const keyboardCorners = [
+  projection.transformPoint({ x: -3, y: -3 }),
+  projection.transformPoint({ x: deckWidth + 3, y: -3 }),
+  projection.transformPoint({ x: -3, y: deckHeight + 9 }),
+  projection.transformPoint({ x: deckWidth + 3, y: deckHeight + 9 }),
+];
+const keyboardBounds = {
+  left: Math.min(...keyboardCorners.map(point => point.x)),
+  top: Math.min(...keyboardCorners.map(point => point.y)),
+  right: Math.max(...keyboardCorners.map(point => point.x)),
+  bottom: Math.max(...keyboardCorners.map(point => point.y)),
+};
+
+interface ReleasedKeyboard {
+  canvas: HTMLCanvasElement;
+  character: keyof typeof palettes;
+  devicesFacePet: boolean;
+  scaleX: number;
+  scaleY: number;
+  x: number;
+  y: number;
+}
+
+let releasedKeyboard: ReleasedKeyboard | undefined;
+
+function drawReleasedKeyboard(
+  ctx: CanvasRenderingContext2D, character: keyof typeof palettes, devicesFacePet: boolean,
+): boolean {
+  const { a: scaleX, b, c, d: scaleY } = ctx.getTransform();
+  // The exit animation rotates the keyboard. Keep its original vector paint
+  // instead of resampling the stationary raster at changing angles.
+  if (b !== 0 || c !== 0 || scaleX <= 0 || scaleY <= 0) return false;
+  if (
+    releasedKeyboard?.character !== character || releasedKeyboard.devicesFacePet !== devicesFacePet
+    || releasedKeyboard.scaleX !== scaleX || releasedKeyboard.scaleY !== scaleY
+  ) {
+    const left = Math.floor(keyboardBounds.left * scaleX);
+    const top = Math.floor(keyboardBounds.top * scaleY);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(keyboardBounds.right * scaleX) - left;
+    canvas.height = Math.ceil(keyboardBounds.bottom * scaleY) - top;
+    const raster = canvas.getContext('2d');
+    if (!raster) return false;
+    raster.setTransform(scaleX, 0, 0, scaleY, -left, -top);
+    applyProjection(raster);
+    drawKeyboardAtDeck(raster, releasedKeys, character, devicesFacePet, positions);
+    releasedKeyboard = { canvas, character, devicesFacePet, scaleX, scaleY, x: left / scaleX, y: top / scaleY };
+  }
+  const { canvas, x, y } = releasedKeyboard;
+  ctx.drawImage(canvas, x, y, canvas.width / scaleX, canvas.height / scaleY);
+  return true;
+}
+
+function keyPaintBounds(key: KeyPlacement, devicesFacePet: boolean) {
+  const { x, y } = keyPosition(key, devicesFacePet);
+  const margin = 2;
+  return { x: x - margin, y: y - margin, width: key.width + 2 * margin, height: keyHeight + capDepth + 2 * margin };
+}
+
+const keyNeighbors = new Map<boolean, Map<KeyPlacement, KeyPlacement[]>>();
+
+function nearbyKeys(devicesFacePet: boolean): Map<KeyPlacement, KeyPlacement[]> {
+  const cached = keyNeighbors.get(devicesFacePet);
+  if (cached) return cached;
+  const bounds = positions.map(key => keyPaintBounds(key, devicesFacePet));
+  const neighbors = new Map(positions.map((key, index) => {
+    const { x, y, width, height } = bounds[index];
+    return [key, positions.filter((_, other) => {
+      const b = bounds[other];
+      return x < b.x + b.width && b.x < x + width && y < b.y + b.height && b.y < y + height;
+    })];
+  }));
+  keyNeighbors.set(devicesFacePet, neighbors);
+  return neighbors;
+}
+
+export function drawKeyboard(
+  ctx: CanvasRenderingContext2D, pressDepths: ReadonlyMap<KeyPlacement, number>, character: keyof typeof palettes,
+  devicesFacePet: boolean,
+): void {
+  // On X11, keep the released deck and its rotated legends in one small raster. Only the
+  // opaque deck beneath moving caps and any overlapping neighbors need to be painted again.
+  const cached = ctx.globalAlpha === 1 && document.documentElement.classList.contains('x11-pet')
+    && drawReleasedKeyboard(ctx, character, devicesFacePet);
+  if (cached && pressDepths.size === 0) return;
+
+  ctx.save();
+  applyProjection(ctx);
+  let keys = positions;
+  if (cached) {
+    const neighbors = nearbyKeys(devicesFacePet);
+    const dirtyKeys = new Set<KeyPlacement>();
+    ctx.beginPath();
+    for (const key of pressDepths.keys()) {
+      const { x, y, width, height } = keyPaintBounds(key, devicesFacePet);
+      ctx.rect(x, y, width, height);
+      for (const neighbor of neighbors.get(key) ?? []) dirtyKeys.add(neighbor);
+    }
+    ctx.clip();
+    keys = positions.filter(key => dirtyKeys.has(key));
+  }
+  drawKeyboardAtDeck(ctx, pressDepths, character, devicesFacePet, keys);
   ctx.restore();
 }

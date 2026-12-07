@@ -32,6 +32,11 @@ libc = "0.2"
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["CFMachPort", "CFRunLoop", "CFString"] }
 objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["CGEvent", "CGEventTypes"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+rustix = { version = "1", features = ["event"] }
+x11rb = { version = "0.14", features = ["xinput", "xkb"] }
+
 [features]
 custom-protocol = ["tauri/custom-protocol"]
 

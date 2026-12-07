@@ -2,7 +2,7 @@
   color-scheme: light;
   color: #412b24;
   background: #f2f2f0;
-  font-family: system-ui, "Microsoft YaHei", sans-serif;
+  font-family: system-ui, "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif;
 }
 
 body {
@@ -249,6 +249,11 @@ h1 {
   height: auto;
   filter: drop-shadow(0 0 2px var(--beam-shadow));
   animation: key-projection-cap 890ms cubic-bezier(.23,.66,.24,1) both;
+}
+
+.x11-pet .key-projection-beam,
+.x11-pet .projected-keycap {
+  filter: none;
 }
 
 @keyframes key-projection-cap {

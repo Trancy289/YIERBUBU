@@ -2,7 +2,7 @@
   color-scheme: light;
   background: #f7f2ef;
   color: #432c25;
-  font: 15px/1.45 system-ui, "Microsoft YaHei", sans-serif;
+  font: 15px/1.45 system-ui, "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif;
 }
 
 body {

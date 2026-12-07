@@ -1563,7 +1563,7 @@ export function drawBobaCupAndArms(
   if (pose.textAlpha > 0.01) {
     ctx.save();
     ctx.globalAlpha *= pose.textAlpha;
-    ctx.font = '900 32px "ZCOOL KuaiLe", "YouYuan", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", sans-serif';
+    ctx.font = '900 32px "ZCOOL KuaiLe", "YouYuan", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';

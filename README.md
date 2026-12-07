@@ -11,6 +11,7 @@
     <img src="https://img.shields.io/badge/Tauri-v2%20%2B%20Rust-c98660?style=flat-square&logo=tauri&logoColor=fff" alt="Tauri v2 + Rust" />
     <img src="https://img.shields.io/badge/Frontend-TypeScript%20%2B%20Canvas%202D-583a2e?style=flat-square&logo=typescript&logoColor=fff" alt="TypeScript + Canvas 2D" />
     <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Web%20%E9%A2%84%E8%A7%88-818cf8?style=flat-square" alt="Platform Windows & Web" />
+    <img src="https://img.shields.io/badge/Linux-Ubuntu%2024.04%20LTS%20%28X11%29-E95420?style=flat-square&logo=ubuntu&logoColor=fff" alt="Ubuntu 24.04 LTS（X11）" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-22c55e?style=flat-square" alt="MIT License" /></a>
   </p>
 
@@ -110,10 +111,11 @@
 | **左键拖动身体或键盘** | 自由移动透明桌宠窗口，自动记住跨屏位置 |
 | **轻点桌宠键帽** | 直接触发对应键帽敲击与按键投影 |
 | **全局敲键盘 / 移鼠标 / 滚轮** | 后台应用正常接收输入，桌宠实时同步敲键、握鼠与唤醒待机 |
-| **右键点击角色（Windows / macOS）** | 打开快捷菜单，可进入设置、隐藏桌宠、暂停键鼠响应、开启鼠标穿透、重置位置或退出 |
+| **右键点击角色（Windows / macOS / Ubuntu X11）** | 打开快捷菜单，可进入设置、隐藏桌宠、暂停键鼠响应、开启鼠标穿透、重置位置或退出 |
 | **右键点击 macOS 程序坞中的桌宠图标** | 显示已隐藏的桌宠，或关闭鼠标穿透以恢复点击 |
 | **桌宠已隐藏或开启穿透时点按 macOS 程序坞图标** | 重新显示桌宠并恢复鼠标点击 |
-| **右键点击系统托盘图标** | 呼出 Windows 托盘快捷菜单（显示/隐藏、暂停、穿透、重置、退出） |
+| **点击系统托盘图标（Windows 右键 / Ubuntu 顶栏）** | 打开托盘快捷菜单，可进入设置、显示或隐藏桌宠、暂停或恢复键鼠响应、切换鼠标穿透、重置位置或退出 |
+| **在 Ubuntu 上再次启动应用** | 唤回已隐藏的桌宠并关闭鼠标穿透 |
 
 ### 生态待机时间轴
 
@@ -142,7 +144,7 @@
       </ul>
     </td>
     <td width="50%" valign="top">
-      <strong>📌 Windows 系统托盘菜单（右键一二头像）</strong>
+      <strong>📌 Windows 系统托盘 / Ubuntu 顶栏菜单</strong>
       <ul>
         <li><strong>设置</strong>：快速唤起独立设置窗口</li>
         <li><strong>隐藏 / 显示桌宠</strong>：随时收起或恢复桌宠画面</li>
@@ -155,13 +157,13 @@
 </table>
 
 > [!NOTE]
-> **本地隐私与配置持久化**：其他窗口获得焦点时，所有键盘与鼠标输入仍由前台应用正常接收，桌宠仅在本机内存中使用动作事件驱动画面动画，不记录也不上传任何输入内容。所有偏好设置与窗口坐标自动保存在 `%APPDATA%\local.yierbubu.app\desktop.json`。
+> **本地隐私与配置持久化**：其他窗口获得焦点时，所有键盘与鼠标输入仍由前台应用正常接收，桌宠仅在本机内存中使用动作事件驱动画面动画，不记录也不上传任何输入内容。偏好设置与窗口坐标保存在 Windows 的 `%APPDATA%\local.yierbubu.app\desktop.json` 或 Linux 的 `~/.config/local.yierbubu.app/desktop.json`。
 
 ---
 
 <a id="quickstart"></a>
 
-## 🛠️ 本地运行与 Windows 打包安装
+## 🛠️ 本地运行与打包安装
 
 前置环境：**Node.js 18+**、**Rust (`cargo`)**（仅桌面端构建需要；纯浏览器预览只需 Node.js）。
 
@@ -198,6 +200,34 @@ src-tauri/target/release/bundle/nsis/YIERBUBU_<版本>_x64-setup.exe
 - 如需校验前端 TypeScript 与 Vite 产物，可单独执行 `npm run build`。
 
 </details>
+
+### Ubuntu 24.04 LTS（GNOME / X11）
+
+在登录界面选择 **Ubuntu on Xorg**，登录后运行 `echo "$XDG_SESSION_TYPE"`，应输出 `x11`。全局键鼠同步使用 XInput 2.1，无需 root 或额外的输入设备权限。若 X11 或 XI2 不可用，窗口内的键鼠交互继续由 WebView 处理。
+
+安装桌面端构建依赖、中文字体和 GNOME 顶栏所需的 AppIndicator 扩展。安装扩展后，若顶栏未显示图标，请重新登录并运行下面的启用命令。[Tauri Linux 构建依赖](https://v2.tauri.app/start/prerequisites/#linux)
+
+```bash
+sudo apt update
+sudo apt install build-essential curl wget file pkg-config libwebkit2gtk-4.1-dev \
+  libgtk-3-dev libdbus-1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev \
+  librsvg2-dev fonts-noto-cjk gnome-shell-extension-appindicator
+gnome-extensions enable ubuntu-appindicators@ubuntu.com
+```
+
+安装 Node.js 和 Rust 后，在仓库根目录运行以下命令启动开发模式或构建 Debian 安装包。
+
+```bash
+npm ci
+npm run tauri:dev
+
+npm run tauri:build -- --bundles deb
+sudo apt install ./src-tauri/target/release/bundle/deb/*.deb
+```
+
+安装后可从应用列表或终端命令 `yierbubu` 启动。若设置了 `XDG_CONFIG_HOME`，Linux 配置文件保存在该目录下的 `local.yierbubu.app/desktop.json`。
+
+验证时可切到另一应用，试试长按键盘、滚动鼠标滚轮和触控板、移动指针。按住外接键盘上的键并拔掉键盘，检查桌宠是否松开键帽。暂停、隐藏或聚焦设置窗口时，桌宠应停止响应。在不同缩放的显示器边缘打开右键菜单，确认菜单可点击且失焦后收起。隐藏桌宠或开启穿透后，从另一个终端再次运行 `yierbubu`，确认原窗口可见且可点击。最后从顶栏菜单退出。
 
 ---
 

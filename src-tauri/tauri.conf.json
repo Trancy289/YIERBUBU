@@ -58,6 +58,11 @@
         "identifier": "desktop-pet",
         "windows": ["main"],
         "permissions": ["core:window:allow-start-dragging", "core:event:allow-listen", "core:event:allow-unlisten"]
+      }, {
+        "identifier": "settings-refresh",
+        "platforms": ["linux"],
+        "windows": ["settings"],
+        "permissions": ["core:event:allow-listen"]
       }]
     }
   },
